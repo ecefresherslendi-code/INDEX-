@@ -1,0 +1,161 @@
+/* =========================================================================
+   Internship E-Mail Collection Portal - dashboard.js
+   Client-side search / filter / sort / pagination over ALL_STUDENTS
+   (injected server-side as JSON), plus the delete-confirmation modal.
+   ========================================================================= */
+
+document.addEventListener('DOMContentLoaded', function () {
+  if (typeof ALL_STUDENTS === 'undefined') return;
+
+  const tableBody = document.getElementById('tableBody');
+  const searchInput = document.getElementById('searchInput');
+  const filterBranch = document.getElementById('filterBranch');
+  const filterYear = document.getElementById('filterYear');
+  const filterVerified = document.getElementById('filterVerified');
+  const paginationEl = document.getElementById('pagination');
+  const paginationInfo = document.getElementById('paginationInfo');
+
+  const PAGE_SIZE = 10;
+  let currentPage = 1;
+  let sortKey = 'Registration ID';
+  let sortDir = 'desc';
+
+  function applyFilters() {
+    const q = (searchInput.value || '').toLowerCase().trim();
+    const branch = filterBranch.value;
+    const year = filterYear.value;
+    const verified = filterVerified.value;
+
+    let rows = ALL_STUDENTS.filter((s) => {
+      const matchesSearch = !q || [s['Roll Number'], s['Student Name'], s['Email'], s['Registration ID']]
+        .some(v => String(v || '').toLowerCase().includes(q));
+      const matchesBranch = !branch || s['Branch'] === branch;
+      const matchesYear = !year || s['Year'] === year;
+      const matchesVerified = !verified || s['Verified'] === verified;
+      return matchesSearch && matchesBranch && matchesYear && matchesVerified;
+    });
+
+    rows.sort((a, b) => {
+      const va = String(a[sortKey] || '').toLowerCase();
+      const vb = String(b[sortKey] || '').toLowerCase();
+      if (va < vb) return sortDir === 'asc' ? -1 : 1;
+      if (va > vb) return sortDir === 'asc' ? 1 : -1;
+      return 0;
+    });
+
+    return rows;
+  }
+
+  function render() {
+    const rows = applyFilters();
+    const totalPages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
+    currentPage = Math.min(currentPage, totalPages);
+    const start = (currentPage - 1) * PAGE_SIZE;
+    const pageRows = rows.slice(start, start + PAGE_SIZE);
+
+    if (pageRows.length === 0) {
+      tableBody.innerHTML = `<tr><td colspan="9" class="text-center text-muted py-4">
+        <i class="bi bi-inbox fs-3 d-block mb-2"></i>No matching records found.</td></tr>`;
+    } else {
+      tableBody.innerHTML = pageRows.map(rowHtml).join('');
+    }
+
+    paginationInfo.textContent = rows.length
+      ? `Showing ${start + 1}-${Math.min(start + PAGE_SIZE, rows.length)} of ${rows.length} students`
+      : 'No records';
+
+    renderPagination(totalPages);
+    bindRowActions();
+  }
+
+  function rowHtml(s) {
+    const verifiedBadge = s['Verified'] === 'Yes'
+      ? '<span class="badge badge-verified rounded-pill px-2 py-1"><i class="bi bi-check-circle me-1"></i>Verified</span>'
+      : '<span class="badge badge-unverified rounded-pill px-2 py-1"><i class="bi bi-x-circle me-1"></i>No</span>';
+
+    return `
+      <tr>
+        <td class="fw-semibold">${escapeHtml(s['Registration ID'])}</td>
+        <td>${escapeHtml(s['Roll Number'])}</td>
+        <td>${escapeHtml(s['Student Name'])}</td>
+        <td>${escapeHtml(s['Branch'])}</td>
+        <td>${escapeHtml(s['Year'])}</td>
+        <td>${escapeHtml(s['Email'])}</td>
+        <td>${verifiedBadge}</td>
+        <td>${escapeHtml(s['Date'])}</td>
+        <td class="text-center">
+          <a href="${EDIT_URL_BASE.replace('REG_ID', encodeURIComponent(s['Registration ID']))}"
+             class="btn btn-sm btn-outline-primary me-1" title="Edit">
+            <i class="bi bi-pencil"></i>
+          </a>
+          <button type="button" class="btn btn-sm btn-outline-danger btn-delete-row"
+                  data-reg-id="${escapeHtml(s['Registration ID'])}"
+                  data-name="${escapeHtml(s['Student Name'])}" title="Delete">
+            <i class="bi bi-trash"></i>
+          </button>
+        </td>
+      </tr>`;
+  }
+
+  function escapeHtml(value) {
+    return String(value ?? '').replace(/[&<>"']/g, (c) => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+    }[c]));
+  }
+
+  function renderPagination(totalPages) {
+    if (totalPages <= 1) { paginationEl.innerHTML = ''; return; }
+    let html = '';
+    html += `<li class="page-item ${currentPage === 1 ? 'disabled' : ''}">
+                <a class="page-link" href="#" data-page="${currentPage - 1}">&laquo;</a></li>`;
+    for (let p = 1; p <= totalPages; p++) {
+      html += `<li class="page-item ${p === currentPage ? 'active' : ''}">
+                  <a class="page-link" href="#" data-page="${p}">${p}</a></li>`;
+    }
+    html += `<li class="page-item ${currentPage === totalPages ? 'disabled' : ''}">
+                <a class="page-link" href="#" data-page="${currentPage + 1}">&raquo;</a></li>`;
+    paginationEl.innerHTML = html;
+
+    paginationEl.querySelectorAll('.page-link').forEach((a) => {
+      a.addEventListener('click', (e) => {
+        e.preventDefault();
+        const page = parseInt(a.dataset.page, 10);
+        if (!isNaN(page) && page >= 1 && page <= totalPages) {
+          currentPage = page;
+          render();
+        }
+      });
+    });
+  }
+
+  function bindRowActions() {
+    document.querySelectorAll('.btn-delete-row').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const regId = btn.dataset.regId;
+        const name = btn.dataset.name;
+        document.getElementById('deleteStudentName').textContent = name;
+        document.getElementById('deleteForm').setAttribute(
+          'action', DELETE_URL_BASE.replace('REG_ID', encodeURIComponent(regId))
+        );
+        new bootstrap.Modal(document.getElementById('deleteModal')).show();
+      });
+    });
+  }
+
+  document.querySelectorAll('th.sortable').forEach((th) => {
+    th.addEventListener('click', () => {
+      const key = th.dataset.key;
+      if (sortKey === key) { sortDir = sortDir === 'asc' ? 'desc' : 'asc'; }
+      else { sortKey = key; sortDir = 'asc'; }
+      currentPage = 1;
+      render();
+    });
+  });
+
+  [searchInput, filterBranch, filterYear, filterVerified].forEach((el) => {
+    el.addEventListener('input', () => { currentPage = 1; render(); });
+    el.addEventListener('change', () => { currentPage = 1; render(); });
+  });
+
+  render();
+});

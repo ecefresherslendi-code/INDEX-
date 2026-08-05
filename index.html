@@ -1,0 +1,287 @@
+/* =========================================================================
+   Internship E-Mail Collection Portal - script.js
+   Handles: theme toggle, back-to-top, loader, toast notifications,
+   OTP send/verify flow, client-side validation (mirrored on the server).
+   ========================================================================= */
+
+document.addEventListener('DOMContentLoaded', function () {
+  if (window.AOS) AOS.init({ duration: 650, once: true, offset: 60 });
+
+  initThemeToggle();
+  initBackToTop();
+  registerFormLogic();
+});
+
+/* ------------------------------------------------------------------ *
+ * Theme toggle (persisted in localStorage)
+ * ------------------------------------------------------------------ */
+function initThemeToggle() {
+  const root = document.documentElement;
+  const btn = document.getElementById('themeToggle');
+  const saved = localStorage.getItem('theme');
+  if (saved) root.setAttribute('data-bs-theme', saved);
+  updateThemeIcon();
+
+  if (!btn) return;
+  btn.addEventListener('click', function () {
+    const current = root.getAttribute('data-bs-theme') === 'dark' ? 'light' : 'dark';
+    root.setAttribute('data-bs-theme', current);
+    localStorage.setItem('theme', current);
+    updateThemeIcon();
+  });
+
+  function updateThemeIcon() {
+    if (!btn) return;
+    const icon = btn.querySelector('i');
+    const isDark = root.getAttribute('data-bs-theme') === 'dark';
+    icon.className = isDark ? 'bi bi-sun-fill' : 'bi bi-moon-stars-fill';
+  }
+}
+
+/* ------------------------------------------------------------------ *
+ * Back to top button
+ * ------------------------------------------------------------------ */
+function initBackToTop() {
+  const btn = document.getElementById('backToTop');
+  if (!btn) return;
+  window.addEventListener('scroll', function () {
+    btn.classList.toggle('show', window.scrollY > 400);
+  });
+  btn.addEventListener('click', function () {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  });
+}
+
+/* ------------------------------------------------------------------ *
+ * Loader overlay helpers
+ * ------------------------------------------------------------------ */
+function showLoader() { document.getElementById('loaderOverlay')?.classList.remove('d-none'); }
+function hideLoader() { document.getElementById('loaderOverlay')?.classList.add('d-none'); }
+
+/* ------------------------------------------------------------------ *
+ * Toast notifications
+ * ------------------------------------------------------------------ */
+function showToast(message, type) {
+  type = type || 'info';
+  const container = document.getElementById('toastContainer');
+  if (!container) { alert(message); return; }
+
+  const icons = {
+    success: 'bi-check-circle-fill',
+    danger: 'bi-exclamation-triangle-fill',
+    info: 'bi-info-circle-fill',
+    warning: 'bi-exclamation-circle-fill',
+  };
+  const el = document.createElement('div');
+  el.className = `toast align-items-center text-bg-${type} border-0`;
+  el.setAttribute('role', 'alert');
+  el.innerHTML = `
+    <div class="d-flex">
+      <div class="toast-body"><i class="bi ${icons[type] || icons.info} me-2"></i>${message}</div>
+      <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button>
+    </div>`;
+  container.appendChild(el);
+  const toast = new bootstrap.Toast(el, { delay: 4500 });
+  toast.show();
+  el.addEventListener('hidden.bs.toast', () => el.remove());
+}
+
+/* ------------------------------------------------------------------ *
+ * CSRF helper
+ * ------------------------------------------------------------------ */
+function getCsrfToken() {
+  const meta = document.querySelector('meta[name="csrf-token"]');
+  if (meta) return meta.getAttribute('content');
+  const input = document.querySelector('input[name="csrf_token"]');
+  return input ? input.value : '';
+}
+
+/* ------------------------------------------------------------------ *
+ * Registration form + OTP flow
+ * ------------------------------------------------------------------ */
+function registerFormLogic() {
+  const form = document.getElementById('registrationForm');
+  if (!form) return;
+
+  const rollInput = document.getElementById('roll_number');
+  const nameInput = document.getElementById('name');
+  const yearInput = document.getElementById('year');
+  const branchInput = document.getElementById('branch');
+  const emailInput = document.getElementById('email');
+  const sendOtpBtn = document.getElementById('sendOtpBtn');
+  const resendTimer = document.getElementById('resendTimer');
+  const otpSection = document.getElementById('otpSection');
+  const otpBoxes = Array.from(document.querySelectorAll('.otp-box'));
+  const verifyOtpBtn = document.getElementById('verifyOtpBtn');
+  const otpMessage = document.getElementById('otpMessage');
+  const submitBtn = document.getElementById('submitBtn');
+
+  const NAME_RE = /^[A-Za-z ]+$/;
+  const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+  let otpVerified = false;
+  let resendInterval = null;
+
+  function setError(fieldId, message) {
+    const el = document.getElementById('err_' + fieldId);
+    const input = document.getElementById(fieldId);
+    if (el) el.textContent = message || '';
+    if (input) input.classList.toggle('is-invalid', !!message);
+  }
+
+  function clearErrors() {
+    ['roll_number', 'name', 'year', 'branch', 'email'].forEach(f => setError(f, ''));
+  }
+
+  function validateBaseFields() {
+    clearErrors();
+    let valid = true;
+
+    if (!rollInput.value.trim()) { setError('roll_number', 'Roll number is required.'); valid = false; }
+    if (!nameInput.value.trim()) {
+      setError('name', 'Name is required.'); valid = false;
+    } else if (nameInput.value.trim().length < 3) {
+      setError('name', 'Name must be at least 3 characters.'); valid = false;
+    } else if (!NAME_RE.test(nameInput.value.trim())) {
+      setError('name', 'Name can only contain alphabets and spaces.'); valid = false;
+    }
+    if (!yearInput.value) { setError('year', 'Please select your year.'); valid = false; }
+    if (!branchInput.value) { setError('branch', 'Please select your branch.'); valid = false; }
+    if (!emailInput.value.trim()) {
+      setError('email', 'Email is required.'); valid = false;
+    } else if (!EMAIL_RE.test(emailInput.value.trim())) {
+      setError('email', 'Please enter a valid email address.'); valid = false;
+    }
+    return valid;
+  }
+
+  /* ---- Send OTP -------------------------------------------------- */
+  sendOtpBtn.addEventListener('click', async function () {
+    if (!validateBaseFields()) { showToast('Please correct the highlighted fields.', 'danger'); return; }
+
+    sendOtpBtn.disabled = true;
+    showLoader();
+    try {
+      const res = await fetch('/send-otp', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCsrfToken() },
+        body: JSON.stringify({
+          roll_number: rollInput.value.trim(),
+          name: nameInput.value.trim(),
+          year: yearInput.value,
+          branch: branchInput.value,
+          email: emailInput.value.trim(),
+        }),
+      });
+      const data = await res.json();
+
+      if (!data.success) {
+        if (data.errors) {
+          Object.entries(data.errors).forEach(([field, msg]) => setError(field, msg));
+        }
+        showToast(Object.values(data.errors || { e: 'Could not send OTP.' })[0], 'danger');
+        startResendCountdown(res.status === 429 ? 15 : 0);
+        return;
+      }
+
+      showToast(data.message || 'OTP sent successfully!', 'success');
+      otpSection.classList.remove('d-none');
+      otpBoxes[0].focus();
+      startResendCountdown(data.resend_after || 60);
+    } catch (err) {
+      showToast('Network error while sending OTP.', 'danger');
+      sendOtpBtn.disabled = false;
+    } finally {
+      hideLoader();
+    }
+  });
+
+  function startResendCountdown(seconds) {
+    if (!seconds) { sendOtpBtn.disabled = false; return; }
+    let remaining = seconds;
+    sendOtpBtn.disabled = true;
+    resendTimer.classList.remove('d-none');
+    resendTimer.textContent = `Resend OTP in ${remaining}s`;
+
+    clearInterval(resendInterval);
+    resendInterval = setInterval(() => {
+      remaining -= 1;
+      if (remaining <= 0) {
+        clearInterval(resendInterval);
+        resendTimer.classList.add('d-none');
+        sendOtpBtn.disabled = false;
+        sendOtpBtn.innerHTML = '<i class="bi bi-arrow-repeat me-1"></i>Resend OTP';
+      } else {
+        resendTimer.textContent = `Resend OTP in ${remaining}s`;
+      }
+    }, 1000);
+  }
+
+  /* ---- OTP box auto-focus / auto-move ----------------------------- */
+  otpBoxes.forEach((box, idx) => {
+    box.addEventListener('input', () => {
+      box.value = box.value.replace(/[^0-9]/g, '').slice(0, 1);
+      if (box.value && idx < otpBoxes.length - 1) otpBoxes[idx + 1].focus();
+    });
+    box.addEventListener('keydown', (e) => {
+      if (e.key === 'Backspace' && !box.value && idx > 0) otpBoxes[idx - 1].focus();
+    });
+    box.addEventListener('paste', (e) => {
+      e.preventDefault();
+      const digits = (e.clipboardData.getData('text') || '').replace(/[^0-9]/g, '').split('');
+      otpBoxes.forEach((b, i) => { b.value = digits[i] || ''; });
+      const nextEmpty = otpBoxes.findIndex(b => !b.value);
+      (nextEmpty === -1 ? otpBoxes[otpBoxes.length - 1] : otpBoxes[nextEmpty]).focus();
+    });
+  });
+
+  /* ---- Verify OTP -------------------------------------------------- */
+  verifyOtpBtn.addEventListener('click', async function () {
+    const otp = otpBoxes.map(b => b.value).join('');
+    if (otp.length !== 6) {
+      otpMessage.className = 'text-center mt-3 fw-semibold text-danger';
+      otpMessage.textContent = 'Please enter the complete 6-digit OTP.';
+      return;
+    }
+
+    showLoader();
+    try {
+      const res = await fetch('/verify-otp', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCsrfToken() },
+        body: JSON.stringify({ otp }),
+      });
+      const data = await res.json();
+
+      if (data.success) {
+        otpVerified = true;
+        otpMessage.className = 'text-center mt-3 fw-semibold text-success';
+        otpMessage.innerHTML = '<i class="bi bi-patch-check-fill me-1"></i>Email Verified';
+        submitBtn.disabled = false;
+        showToast('Email verified successfully!', 'success');
+        otpBoxes.forEach(b => b.setAttribute('disabled', 'true'));
+        verifyOtpBtn.setAttribute('disabled', 'true');
+      } else {
+        otpMessage.className = 'text-center mt-3 fw-semibold text-danger';
+        otpMessage.textContent = data.message || 'Invalid OTP.';
+        showToast(data.message || 'Invalid OTP.', 'danger');
+      }
+    } catch (err) {
+      showToast('Network error while verifying OTP.', 'danger');
+    } finally {
+      hideLoader();
+    }
+  });
+
+  /* ---- Final submit -------------------------------------------------- */
+  form.addEventListener('submit', function (e) {
+    e.preventDefault();
+    if (!otpVerified) { showToast('Please verify your email with OTP before submitting.', 'danger'); return; }
+    if (!validateBaseFields()) { showToast('Please correct the highlighted fields.', 'danger'); return; }
+
+    showLoader();
+    form.setAttribute('action', '/submit');
+    form.setAttribute('method', 'POST');
+    form.submit();
+  });
+}

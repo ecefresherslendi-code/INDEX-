@@ -1,0 +1,402 @@
+/* =========================================================================
+   Internship E-Mail Collection Portal - Stylesheet
+   Palette : Indigo #4f46e5 | Violet #7c3aed | Cyan #06b6d4 | Amber #f59e0b
+   Fonts   : Poppins (display) / Inter (body)
+   ========================================================================= */
+
+:root {
+  --primary: #4f46e5;
+  --primary-dark: #3730a3;
+  --violet: #7c3aed;
+  --cyan: #06b6d4;
+  --amber: #f59e0b;
+  --success: #16a34a;
+  --danger: #dc2626;
+  --info: #0ea5e9;
+
+  --bg-body: #f3f4fb;
+  --bg-card: rgba(255, 255, 255, 0.72);
+  --text-main: #1f2333;
+  --text-muted: #6b7280;
+  --border-soft: rgba(79, 70, 229, 0.14);
+
+  --radius-lg: 20px;
+  --radius-md: 14px;
+  --radius-sm: 10px;
+  --shadow-soft: 0 10px 30px rgba(79, 70, 229, 0.12);
+  --shadow-strong: 0 18px 45px rgba(79, 70, 229, 0.22);
+}
+
+[data-bs-theme="dark"] {
+  --bg-body: #0f1120;
+  --bg-card: rgba(24, 26, 46, 0.72);
+  --text-main: #eef0fb;
+  --text-muted: #a1a6c4;
+  --border-soft: rgba(124, 58, 237, 0.28);
+  --shadow-soft: 0 10px 30px rgba(0, 0, 0, 0.45);
+  --shadow-strong: 0 18px 45px rgba(0, 0, 0, 0.55);
+}
+
+* { box-sizing: border-box; }
+
+html { scroll-behavior: smooth; }
+
+body {
+  font-family: 'Inter', 'Segoe UI', sans-serif;
+  color: var(--text-main);
+  background:
+    radial-gradient(circle at 10% -10%, rgba(79, 70, 229, 0.16), transparent 45%),
+    radial-gradient(circle at 100% 0%, rgba(124, 58, 237, 0.14), transparent 40%),
+    var(--bg-body);
+  min-height: 100vh;
+  transition: background 0.35s ease, color 0.35s ease;
+}
+
+h1, h2, h3, h4, h5, h6 {
+  font-family: 'Poppins', 'Inter', sans-serif;
+  color: var(--text-main);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.001ms !important; transition-duration: 0.001ms !important; }
+}
+
+/* ---------------------------------------------------------------------
+   Navbar
+   --------------------------------------------------------------------- */
+.app-navbar {
+  background: var(--bg-card);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border-bottom: 1px solid var(--border-soft);
+  padding: 0.65rem 0;
+  z-index: 1030;
+}
+
+.brand-logo {
+  width: 42px;
+  height: 42px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 12px;
+  background: linear-gradient(135deg, var(--primary), var(--violet));
+  color: #fff;
+  font-size: 1.15rem;
+}
+
+.navbar-brand { color: var(--text-main); }
+.brand-sub { color: var(--text-muted); font-size: 0.72rem; }
+.nav-link { color: var(--text-main) !important; font-weight: 500; }
+.nav-link:hover { color: var(--primary) !important; }
+
+.btn-theme-toggle {
+  border: 1px solid var(--border-soft);
+  background: transparent;
+  color: var(--text-main);
+  border-radius: 50%;
+  width: 40px;
+  height: 40px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.25s ease, background 0.25s ease;
+}
+.btn-theme-toggle:hover { transform: rotate(20deg); background: var(--border-soft); }
+
+/* ---------------------------------------------------------------------
+   Hero + Layout
+   --------------------------------------------------------------------- */
+.hero-section { padding: 3.5rem 0 4rem; }
+
+.hero-title {
+  font-weight: 800;
+  font-size: clamp(2rem, 4vw, 2.9rem);
+  background: linear-gradient(120deg, var(--primary), var(--violet) 60%, var(--cyan));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  margin-bottom: 0.6rem;
+}
+
+.hero-subtitle {
+  color: var(--text-muted);
+  font-size: 1.08rem;
+  margin-bottom: 2.4rem;
+}
+
+/* ---------------------------------------------------------------------
+   Glassmorphism card
+   --------------------------------------------------------------------- */
+.glass-card {
+  background: var(--bg-card);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-soft);
+  transition: box-shadow 0.3s ease, transform 0.3s ease;
+}
+.glass-card:hover { box-shadow: var(--shadow-strong); }
+
+/* ---------------------------------------------------------------------
+   Form elements
+   --------------------------------------------------------------------- */
+.form-label { font-weight: 600; font-size: 0.9rem; color: var(--text-main); }
+
+.input-icon-group { position: relative; }
+.input-icon-group .input-icon {
+  position: absolute;
+  left: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--primary);
+  opacity: 0.75;
+  pointer-events: none;
+}
+.input-icon-group .form-control { padding-left: 2.4rem; }
+
+.form-control, .form-select {
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-soft);
+  background: rgba(255, 255, 255, 0.55);
+  color: var(--text-main);
+  padding: 0.62rem 0.9rem;
+}
+[data-bs-theme="dark"] .form-control,
+[data-bs-theme="dark"] .form-select { background: rgba(255, 255, 255, 0.06); color: var(--text-main); }
+
+.form-control:focus, .form-select:focus {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 0.2rem rgba(79, 70, 229, 0.18);
+  background: rgba(255, 255, 255, 0.85);
+}
+[data-bs-theme="dark"] .form-control:focus,
+[data-bs-theme="dark"] .form-select:focus { background: rgba(255, 255, 255, 0.1); }
+
+.form-control.is-invalid, .form-select.is-invalid { border-color: var(--danger); }
+.invalid-feedback-custom { color: var(--danger); font-size: 0.8rem; margin-top: 0.25rem; min-height: 1rem; }
+
+/* ---------------------------------------------------------------------
+   Buttons
+   --------------------------------------------------------------------- */
+.btn { border-radius: var(--radius-sm); font-weight: 600; }
+
+.btn-gradient {
+  background: linear-gradient(120deg, var(--primary), var(--violet));
+  color: #fff;
+  border: none;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+.btn-gradient:hover {
+  color: #fff;
+  transform: translateY(-2px);
+  box-shadow: 0 10px 22px rgba(79, 70, 229, 0.35);
+}
+.btn-gradient:disabled { opacity: 0.6; transform: none; }
+
+.btn-submit {
+  background: linear-gradient(120deg, var(--success), #22c55e);
+  color: #fff;
+  border: none;
+  transition: transform 0.2s ease, box-shadow 0.2s ease, opacity 0.2s ease;
+}
+.btn-submit:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 10px 22px rgba(22, 163, 74, 0.35); }
+.btn-submit:disabled { background: #9aa0b4; opacity: 0.7; }
+
+/* ---------------------------------------------------------------------
+   OTP boxes
+   --------------------------------------------------------------------- */
+.otp-inputs .otp-box {
+  width: 48px;
+  height: 56px;
+  text-align: center;
+  font-size: 1.4rem;
+  font-weight: 700;
+  border-radius: var(--radius-sm);
+}
+
+#resendTimer { display: block; margin-top: 0.35rem; }
+
+/* ---------------------------------------------------------------------
+   Success / Receipt page
+   --------------------------------------------------------------------- */
+.success-check {
+  font-size: 4.5rem;
+  color: var(--success);
+  animation: pop-in 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+@keyframes pop-in {
+  0% { transform: scale(0); opacity: 0; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+.receipt-box {
+  background: rgba(79, 70, 229, 0.06);
+  border: 1px dashed var(--border-soft);
+  border-radius: var(--radius-md);
+  padding: 1.2rem 1.4rem;
+}
+.receipt-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.5rem 0;
+  border-bottom: 1px solid var(--border-soft);
+}
+.receipt-row:last-child { border-bottom: none; }
+.receipt-label { color: var(--text-muted); font-size: 0.88rem; }
+.receipt-value { font-size: 0.92rem; }
+
+@media print {
+  .app-navbar, .app-footer, .back-to-top, .no-print { display: none !important; }
+  body { background: #fff !important; }
+  .glass-card { box-shadow: none !important; border: 1px solid #ddd !important; }
+}
+
+/* ---------------------------------------------------------------------
+   Admin login icon
+   --------------------------------------------------------------------- */
+.admin-icon {
+  width: 72px;
+  height: 72px;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--primary), var(--violet));
+  color: #fff;
+  font-size: 1.9rem;
+}
+
+/* ---------------------------------------------------------------------
+   Admin dashboard
+   --------------------------------------------------------------------- */
+.stat-card {
+  background: var(--bg-card);
+  backdrop-filter: blur(14px);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-soft);
+  padding: 1.1rem 1.2rem;
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  height: 100%;
+  transition: transform 0.25s ease;
+}
+.stat-card:hover { transform: translateY(-4px); }
+
+.stat-icon {
+  width: 52px;
+  height: 52px;
+  border-radius: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.3rem;
+  flex-shrink: 0;
+}
+.bg-primary-soft { background: rgba(79, 70, 229, 0.14); }
+.bg-success-soft { background: rgba(22, 163, 74, 0.14); }
+.bg-info-soft { background: rgba(14, 165, 233, 0.14); }
+.bg-warning-soft { background: rgba(245, 158, 11, 0.16); }
+
+.chart-card, .table-card {
+  background: var(--bg-card);
+  backdrop-filter: blur(14px);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-soft);
+  padding: 1.25rem 1.4rem;
+}
+
+.table-card table { color: var(--text-main); }
+.table-card thead th {
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--text-muted);
+  border-bottom: 2px solid var(--border-soft);
+  white-space: nowrap;
+}
+.table-card th.sortable { cursor: pointer; user-select: none; }
+.table-card th.sortable:hover { color: var(--primary); }
+.table-card tbody tr { border-bottom: 1px solid var(--border-soft); }
+.table-card tbody tr:hover { background: rgba(79, 70, 229, 0.06); }
+
+.badge-verified { background: rgba(22, 163, 74, 0.15); color: var(--success); font-weight: 600; }
+.badge-unverified { background: rgba(220, 38, 38, 0.15); color: var(--danger); font-weight: 600; }
+
+/* ---------------------------------------------------------------------
+   Footer
+   --------------------------------------------------------------------- */
+.app-footer {
+  background: var(--bg-card);
+  backdrop-filter: blur(14px);
+  border-top: 1px solid var(--border-soft);
+  color: var(--text-muted);
+}
+
+/* ---------------------------------------------------------------------
+   Back to top
+   --------------------------------------------------------------------- */
+.back-to-top {
+  position: fixed;
+  bottom: 24px;
+  right: 24px;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  border: none;
+  background: linear-gradient(135deg, var(--primary), var(--violet));
+  color: #fff;
+  font-size: 1.1rem;
+  box-shadow: var(--shadow-strong);
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(12px);
+  transition: all 0.3s ease;
+  z-index: 1040;
+}
+.back-to-top.show { opacity: 1; visibility: visible; transform: translateY(0); }
+
+/* ---------------------------------------------------------------------
+   Loader overlay
+   --------------------------------------------------------------------- */
+.loader-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 17, 32, 0.35);
+  backdrop-filter: blur(3px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 2000;
+}
+.spinner-ring {
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  border: 5px solid rgba(255, 255, 255, 0.35);
+  border-top-color: #fff;
+  animation: spin 0.8s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ---------------------------------------------------------------------
+   Toasts
+   --------------------------------------------------------------------- */
+.toast { border-radius: var(--radius-sm); border: 1px solid var(--border-soft); }
+
+/* ---------------------------------------------------------------------
+   Pagination
+   --------------------------------------------------------------------- */
+.pagination .page-link { border-radius: 8px !important; margin-left: 4px; color: var(--primary); border-color: var(--border-soft); }
+.pagination .page-item.active .page-link { background: var(--primary); border-color: var(--primary); }
+
+/* Scrollbar polish */
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-thumb { background: rgba(79, 70, 229, 0.35); border-radius: 10px; }
+::-webkit-scrollbar-track { background: transparent; }

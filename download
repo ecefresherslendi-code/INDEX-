@@ -1,0 +1,197 @@
+{% extends 'base.html' %}
+{% block title %}Admin Dashboard{% endblock %}
+
+{% block extra_css %}
+<style>
+  .dash-wrap { max-width: 1300px; }
+</style>
+{% endblock %}
+
+{% block content %}
+<section class="py-4">
+  <div class="container dash-wrap">
+
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4" data-aos="fade-down">
+      <div>
+        <h2 class="fw-bold mb-0"><i class="bi bi-speedometer2 me-2"></i>Admin Dashboard</h2>
+        <p class="text-muted mb-0">Internship Registration Overview</p>
+      </div>
+      <div class="d-flex gap-2 mt-2 mt-md-0">
+        <button class="btn btn-outline-primary" onclick="location.reload()">
+          <i class="bi bi-arrow-clockwise me-1"></i>Refresh
+        </button>
+        <a href="{{ url_for('export_excel') }}" class="btn btn-gradient">
+          <i class="bi bi-file-earmark-excel me-1"></i>Export Excel
+        </a>
+        <a href="{{ url_for('admin_logout') }}" class="btn btn-outline-danger">
+          <i class="bi bi-box-arrow-right me-1"></i>Logout
+        </a>
+      </div>
+    </div>
+
+    <!-- Stat Cards -->
+    <div class="row g-3 mb-4">
+      <div class="col-6 col-lg-3" data-aos="fade-up" data-aos-delay="0">
+        <div class="stat-card">
+          <div class="stat-icon bg-primary-soft text-primary"><i class="bi bi-people-fill"></i></div>
+          <div>
+            <h3 class="mb-0">{{ stats.total }}</h3>
+            <small class="text-muted">Total Students</small>
+          </div>
+        </div>
+      </div>
+      <div class="col-6 col-lg-3" data-aos="fade-up" data-aos-delay="50">
+        <div class="stat-card">
+          <div class="stat-icon bg-success-soft text-success"><i class="bi bi-calendar-check-fill"></i></div>
+          <div>
+            <h3 class="mb-0">{{ stats.today }}</h3>
+            <small class="text-muted">Today's Registrations</small>
+          </div>
+        </div>
+      </div>
+      <div class="col-6 col-lg-3" data-aos="fade-up" data-aos-delay="100">
+        <div class="stat-card">
+          <div class="stat-icon bg-info-soft text-info"><i class="bi bi-patch-check-fill"></i></div>
+          <div>
+            <h3 class="mb-0">{{ stats.verified }}</h3>
+            <small class="text-muted">Verified Emails</small>
+          </div>
+        </div>
+      </div>
+      <div class="col-6 col-lg-3" data-aos="fade-up" data-aos-delay="150">
+        <div class="stat-card">
+          <div class="stat-icon bg-warning-soft text-warning"><i class="bi bi-diagram-3-fill"></i></div>
+          <div>
+            <h3 class="mb-0">{{ stats.branch_count }}</h3>
+            <small class="text-muted">Branches</small>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Charts -->
+    <div class="row g-3 mb-4">
+      <div class="col-lg-7" data-aos="fade-up">
+        <div class="chart-card">
+          <h6 class="fw-semibold mb-3"><i class="bi bi-bar-chart-fill me-1"></i>Students by Branch</h6>
+          <canvas id="branchChart" height="220"></canvas>
+        </div>
+      </div>
+      <div class="col-lg-5" data-aos="fade-up" data-aos-delay="100">
+        <div class="chart-card">
+          <h6 class="fw-semibold mb-3"><i class="bi bi-pie-chart-fill me-1"></i>Year-wise Distribution</h6>
+          <canvas id="yearChart" height="220"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- Table -->
+    <div class="table-card" data-aos="fade-up">
+      <div class="d-flex flex-wrap gap-2 justify-content-between align-items-center mb-3">
+        <h6 class="fw-semibold mb-0"><i class="bi bi-table me-1"></i>Registered Students</h6>
+        <div class="d-flex flex-wrap gap-2">
+          <input type="text" id="searchInput" class="form-control form-control-sm" placeholder="Search name, roll, email...">
+          <select id="filterBranch" class="form-select form-select-sm">
+            <option value="">All Branches</option>
+            {% for b in branches %}<option value="{{ b }}">{{ b }}</option>{% endfor %}
+          </select>
+          <select id="filterYear" class="form-select form-select-sm">
+            <option value="">All Years</option>
+            {% for y in years %}<option value="{{ y }}">{{ y }}</option>{% endfor %}
+          </select>
+          <select id="filterVerified" class="form-select form-select-sm">
+            <option value="">All</option>
+            <option value="Yes">Verified</option>
+            <option value="No">Not Verified</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="table-responsive">
+        <table class="table table-hover align-middle" id="studentsTable">
+          <thead>
+            <tr>
+              <th data-key="Registration ID" class="sortable">Reg. ID <i class="bi bi-arrow-down-up"></i></th>
+              <th data-key="Roll Number" class="sortable">Roll No. <i class="bi bi-arrow-down-up"></i></th>
+              <th data-key="Student Name" class="sortable">Name <i class="bi bi-arrow-down-up"></i></th>
+              <th data-key="Branch" class="sortable">Branch <i class="bi bi-arrow-down-up"></i></th>
+              <th data-key="Year" class="sortable">Year <i class="bi bi-arrow-down-up"></i></th>
+              <th data-key="Email" class="sortable">Email <i class="bi bi-arrow-down-up"></i></th>
+              <th>Verified</th>
+              <th>Date</th>
+              <th class="text-center">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="tableBody"></tbody>
+        </table>
+      </div>
+
+      <div class="d-flex justify-content-between align-items-center mt-3">
+        <small class="text-muted" id="paginationInfo"></small>
+        <nav><ul class="pagination pagination-sm mb-0" id="pagination"></ul></nav>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<!-- Delete confirmation modal -->
+<div class="modal fade" id="deleteModal" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title"><i class="bi bi-exclamation-triangle-fill text-danger me-2"></i>Confirm Delete</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        Are you sure you want to delete <strong id="deleteStudentName"></strong>'s record? This action cannot be undone.
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+        <form id="deleteForm" method="POST">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button type="submit" class="btn btn-danger"><i class="bi bi-trash me-1"></i>Delete</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<script>
+  const ALL_STUDENTS = {{ students | tojson }};
+  const BRANCH_STATS = {{ stats.branches | tojson }};
+  const YEAR_STATS = {{ stats.years | tojson }};
+  const EDIT_URL_BASE = "{{ url_for('edit_student', reg_id='REG_ID') }}";
+  const DELETE_URL_BASE = "{{ url_for('delete_student', reg_id='REG_ID') }}";
+
+  new Chart(document.getElementById('branchChart'), {
+    type: 'bar',
+    data: {
+      labels: Object.keys(BRANCH_STATS),
+      datasets: [{
+        label: 'Students',
+        data: Object.values(BRANCH_STATS),
+        backgroundColor: '#4f46e5',
+        borderRadius: 6,
+      }]
+    },
+    options: { plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } }
+  });
+
+  new Chart(document.getElementById('yearChart'), {
+    type: 'pie',
+    data: {
+      labels: Object.keys(YEAR_STATS),
+      datasets: [{
+        data: Object.values(YEAR_STATS),
+        backgroundColor: ['#4f46e5', '#7c3aed', '#06b6d4', '#f59e0b'],
+      }]
+    },
+    options: { plugins: { legend: { position: 'bottom' } } }
+  });
+</script>
+<script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+{% endblock %}
